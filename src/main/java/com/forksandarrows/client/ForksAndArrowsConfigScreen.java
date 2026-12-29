@@ -6,7 +6,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
@@ -16,24 +15,14 @@ import org.joml.Matrix3x2fStack;
 import java.util.Locale;
 
 public class ForksAndArrowsConfigScreen extends Screen {
-    private static final double ARROW_ANIM_DURATION_SEC = 0.85;
-    private static final double FIREWORK_FLIGHT_SEC = 0.62;
-    private static final double FIREWORK_BURST_SEC = 0.72;
     private static final float MAX_PREVIEW_BLOCKS = 15.0f;
-    private static final float MOB_HITBOX_BLOCKS = 0.6f;
+    private static final float ONE_BLOCK_METERS = 1.0f;
+    private static final int GREEN_RULER_COLOR = 0xEE5CE67A;
+    private static final int CONE_FILL_COLOR = 0x2E4CC9F0;
+    private static final int CONE_LINE_COLOR = 0xEE4CC9F0;
 
     private static final Identifier VANILLA_CROSSBOW_ARROW_TEX =
             Identifier.withDefaultNamespace("textures/item/crossbow_arrow.png");
-    private static final Identifier VANILLA_CROSSBOW_FIREWORK_TEX =
-            Identifier.withDefaultNamespace("textures/item/crossbow_firework.png");
-
-    private static final int[] FIREWORK_COLORS = new int[]{
-            0xFFFF5E5B, // coral red
-            0xFFFFD166, // warm gold
-            0xFF56CFE1, // cyan
-            0xFFC77DFF, // violet
-            0xFF80ED99  // mint green
-    };
 
     private final Screen parent;
     private final ForksAndArrowsConfig config;
@@ -42,12 +31,8 @@ public class ForksAndArrowsConfigScreen extends Screen {
     private long appliedFlashUntilNs = -1L;
 
     private SpreadAngleSlider angleSlider;
-    private Button previewModeButton;
     private Button applyButton;
     private Button resetButton;
-
-    private boolean fireworkPreview = false;
-    private long animStartNs = -1L;
 
     // Preview box bounds computed in init()
     private int previewLeft;
@@ -90,8 +75,8 @@ public class ForksAndArrowsConfigScreen extends Screen {
         this.controlsCenterX = rightLeft + (rightRight - rightLeft) / 2;
         int widgetX = this.controlsCenterX - this.controlsWidth / 2;
 
-        int totalControlsHeight = 216;
-        int startY = this.previewTop + Math.max(28, (this.previewBottom - this.previewTop - totalControlsHeight) / 2 + 12);
+        int totalControlsHeight = 160;
+        int startY = this.previewTop + Math.max(30, (this.previewBottom - this.previewTop - totalControlsHeight) / 2 + 12);
 
         this.sliderTopY = startY;
         this.angleSlider = new SpreadAngleSlider(
@@ -104,26 +89,7 @@ public class ForksAndArrowsConfigScreen extends Screen {
         this.addRenderableWidget(this.angleSlider);
         this.sliderBottomY = startY + 20;
 
-        int btnY = startY + 54;
-        this.previewModeButton = Button.builder(
-                        getPreviewModeLabel(),
-                        button -> {
-                            this.fireworkPreview = !this.fireworkPreview;
-                            button.setMessage(getPreviewModeLabel());
-                            triggerAnimation();
-                        })
-                .bounds(widgetX, btnY, this.controlsWidth, 20)
-                .build();
-        this.addRenderableWidget(this.previewModeButton);
-
-        btnY += 26;
-        this.addRenderableWidget(Button.builder(
-                        Component.translatable("screen.forks_and_arrows.play_animation"),
-                        button -> triggerAnimation())
-                .bounds(widgetX, btnY, this.controlsWidth, 20)
-                .build());
-
-        btnY += 32;
+        int btnY = startY + 56;
         this.applyButton = Button.builder(
                         Component.translatable("screen.forks_and_arrows.apply"),
                         button -> applyPendingChanges())
@@ -169,14 +135,6 @@ public class ForksAndArrowsConfigScreen extends Screen {
         return Math.abs(this.pendingAngle - this.config.multishotSpreadAngle) >= 0.05f;
     }
 
-    private Component getPreviewModeLabel() {
-        return Component.translatable(
-                this.fireworkPreview
-                        ? "screen.forks_and_arrows.preview_fireworks"
-                        : "screen.forks_and_arrows.preview_arrows"
-        );
-    }
-
     private void updateButtonStates() {
         if (this.applyButton != null) {
             this.applyButton.active = hasUnappliedChanges();
@@ -187,29 +145,9 @@ public class ForksAndArrowsConfigScreen extends Screen {
         }
     }
 
-    private void triggerAnimation() {
-        this.animStartNs = System.nanoTime();
-    }
-
-    @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (super.mouseClicked(event, doubleClick)) {
-            return true;
-        }
-        if (event.button() == 0
-                && event.x() >= this.previewLeft
-                && event.x() <= this.previewRight
-                && event.y() >= this.previewTop
-                && event.y() <= this.previewBottom) {
-            triggerAnimation();
-            return true;
-        }
-        return false;
-    }
-
     @Override
     public void onClose() {
-        // Deliberately do NOT save unapplied pendingAngle changes on Esc / Close.
+        // Do NOT save unapplied pendingAngle changes on Esc / Close.
         if (this.minecraft != null) {
             this.minecraft.gui.setScreen(this.parent);
         }
@@ -220,7 +158,7 @@ public class ForksAndArrowsConfigScreen extends Screen {
         gui.centeredText(this.font, this.title, this.width / 2, 12, 0xFFFFFFFF);
         gui.centeredText(this.font, Component.translatable("screen.forks_and_arrows.subtitle"), this.width / 2, 24, 0xFFAAAAAA);
 
-        gui.fill(this.dividerX, this.previewTop, this.dividerX + 1, this.previewBottom, 0x66FFFFFF);
+        gui.fill(this.dividerX, this.previewTop, this.dividerX + 1, this.previewBottom, 0x55FFFFFF);
 
         renderPreviewCanvas(gui);
         renderControlsReadouts(gui);
@@ -229,29 +167,51 @@ public class ForksAndArrowsConfigScreen extends Screen {
     }
 
     private void renderControlsReadouts(GuiGraphicsExtractor gui) {
-        float penalty = ForksAndArrowsConfig.computeReloadPenaltySeconds(this.pendingAngle);
         float base = ForksAndArrowsConfig.BASE_CROSSBOW_RELOAD_SECONDS;
-        float total = base + penalty;
-        float qc3 = Math.max(0.0f, base - 0.75f) + penalty;
+        float appliedPenalty = ForksAndArrowsConfig.computeReloadPenaltySeconds(this.config.multishotSpreadAngle);
+        float appliedTotal = base + appliedPenalty;
 
-        // Reload time line right ABOVE the slider: white base + RED penalty
-        String baseStr = Component.translatable("screen.forks_and_arrows.reload_base", formatSeconds(base)).getString();
-        String penaltyStr = penalty > 0.0005f
-                ? Component.translatable("screen.forks_and_arrows.reload_penalty", formatPenalty(penalty)).getString()
-                : "";
-        int baseW = this.font.width(baseStr);
-        int penaltyW = this.font.width(penaltyStr);
-        int lineX = this.controlsCenterX - (baseW + penaltyW) / 2;
+        float pendingPenalty = ForksAndArrowsConfig.computeReloadPenaltySeconds(this.pendingAngle);
+        float pendingTotal = base + pendingPenalty;
+        float pendingQc3 = Math.max(0.0f, base - 0.75f) + pendingPenalty;
+        float appliedQc3 = Math.max(0.0f, base - 0.75f) + appliedPenalty;
+        boolean dirty = hasUnappliedChanges();
+
+        // Line 1 above slider: currently APPLIED reload time (white);
+        // NO red text when already applied; show delta ONLY while changing the angle.
+        String appliedStr = Component.translatable("screen.forks_and_arrows.reload_base", formatSeconds(appliedTotal)).getString();
+        String deltaStr = "";
+        int deltaColor = 0xFFFFFFFF;
+        if (dirty) {
+            float delta = pendingTotal - appliedTotal;
+            if (delta > 0.0005f) {
+                deltaStr = " +" + formatPenalty(delta) + " с";
+                deltaColor = 0xFFFF5555;
+            } else if (delta < -0.0005f) {
+                deltaStr = " −" + formatPenalty(-delta) + " с";
+                deltaColor = 0xFF7EE081;
+            }
+        }
+        int appliedW = this.font.width(appliedStr);
+        int deltaW = this.font.width(deltaStr);
+        int lineX = this.controlsCenterX - (appliedW + deltaW) / 2;
         int lineY = this.sliderTopY - 26;
-        gui.text(this.font, baseStr, lineX, lineY, 0xFFFFFFFF, true);
-        if (!penaltyStr.isEmpty()) {
-            gui.text(this.font, penaltyStr, lineX + baseW, lineY, 0xFFFF5555, true);
+        gui.text(this.font, appliedStr, lineX, lineY, 0xFFFFFFFF, true);
+        if (!deltaStr.isEmpty()) {
+            gui.text(this.font, deltaStr, lineX + appliedW, lineY, deltaColor, true);
         }
 
-        // Sub-line with total reload and Quick Charge III additive result
-        Component subLine = penalty > 0.0005f
-                ? Component.translatable("screen.forks_and_arrows.reload_total", formatSeconds(total), formatSeconds(qc3))
-                : Component.translatable("screen.forks_and_arrows.reload_vanilla");
+        // Line 2 above slider: applied info when clean, selected preview total when dirty
+        Component subLine;
+        if (!dirty) {
+            subLine = appliedPenalty > 0.0005f
+                    ? Component.translatable("screen.forks_and_arrows.reload_applied_qc3", formatSeconds(appliedQc3))
+                    : Component.translatable("screen.forks_and_arrows.reload_vanilla");
+        } else {
+            subLine = pendingPenalty > 0.0005f
+                    ? Component.translatable("screen.forks_and_arrows.reload_total", formatSeconds(pendingTotal), formatSeconds(pendingQc3))
+                    : Component.translatable("screen.forks_and_arrows.reload_vanilla");
+        }
         gui.centeredText(this.font, subLine, this.controlsCenterX, this.sliderTopY - 13, 0xFFB8C2CC);
 
         // Offset readout below slider
@@ -299,16 +259,16 @@ public class ForksAndArrowsConfigScreen extends Screen {
         int h = bottom - top;
 
         gui.fill(left, top, right, bottom, 0xCC11161D);
-        gui.outline(left, top, w, h, 0xAA6A7A8C);
+        gui.outline(left, top, w, h, 0x996A7A8C);
 
         gui.enableScissor(left + 1, top + 1, right - 1, bottom - 1);
 
         float cx = left + w * 0.5f;
-        float crossbowY = bottom - 30.0f;
+        float crossbowY = bottom - 34.0f;
         float originY = crossbowY - 14.0f;
 
         // 1:1 block scale covering 0..15 blocks vertically inside the preview panel
-        float maxVerticalLen = Math.max(80.0f, originY - (top + 30.0f));
+        float maxVerticalLen = Math.max(80.0f, originY - (top + 28.0f));
         float maxHorizontalLen = (w * 0.5f - 46.0f) / (float) Math.sin(Math.toRadians(18.0));
         float coneLen = Math.min(maxVerticalLen, maxHorizontalLen);
         float pxPerBlock = coneLen / MAX_PREVIEW_BLOCKS;
@@ -317,75 +277,82 @@ public class ForksAndArrowsConfigScreen extends Screen {
         float halfAngle = fullAngle * 0.5f;
         float halfRad = (float) Math.toRadians(halfAngle);
 
-        // Distance arcs clearly labeled in blocks (5, 10, 15 blocks)
+        // Smooth continuous distance arcs labeled clearly in blocks (5, 10, 15 blocks)
         int[] blockMarks = new int[]{5, 10, 15};
         for (int blocks : blockMarks) {
             float r = blocks * pxPerBlock;
-            int arcColor = blocks == 15 ? 0x44FFFFFF : 0x33FFFFFF;
-            drawArc(gui, cx, originY, r, -18.0f, 18.0f, arcColor, 1.0f);
+            int arcColor = blocks == 15 ? 0x4AFFFFFF : 0x38FFFFFF;
+            drawSmoothArc(gui, cx, originY, r, -18.0f, 18.0f, arcColor);
 
-            // Label right beside the arc endpoint so each ring is unmistakable
             float labelRad = (float) Math.toRadians(18.0);
-            int lx = Math.round(cx + (float) Math.sin(labelRad) * r) + 4;
+            int lx = Math.round(cx + (float) Math.sin(labelRad) * r) + 5;
             int ly = Math.round(originY - (float) Math.cos(labelRad) * r) - 4;
             Component markText = Component.translatable("screen.forks_and_arrows.distance_unit", blocks);
             gui.text(this.font, markText, lx, ly, 0xFFB5C4D4, false);
 
-            // Subtle 0.6-block mob hitbox width marker on 5 and 10 block arcs
+            // Neat 1-block (1 meter) green ruler mark centered on 5 and 10 block arcs
             if (blocks == 5 || blocks == 10) {
-                float halfHitboxPx = (MOB_HITBOX_BLOCKS * 0.5f) * pxPerBlock;
+                float halfBlockPx = (ONE_BLOCK_METERS * 0.5f) * pxPerBlock;
                 int hy = Math.round(originY - r);
-                int hx0 = Math.round(cx - halfHitboxPx);
-                int hx1 = Math.max(hx0 + 2, Math.round(cx + halfHitboxPx));
-                gui.fill(hx0, hy - 1, hx1, hy + 1, 0xCC7EE081);
-                gui.fill(hx0, hy - 3, hx0 + 1, hy + 3, 0xCC7EE081);
-                gui.fill(hx1 - 1, hy - 3, hx1, hy + 3, 0xCC7EE081);
+                int hx0 = Math.round(cx - halfBlockPx);
+                int hx1 = Math.max(hx0 + 4, Math.round(cx + halfBlockPx));
+                gui.fill(hx0, hy, hx1 + 1, hy + 1, GREEN_RULER_COLOR);
+                gui.fill(hx0, hy - 2, hx0 + 1, hy + 3, GREEN_RULER_COLOR);
+                gui.fill(hx1, hy - 2, hx1 + 1, hy + 3, GREEN_RULER_COLOR);
             }
         }
 
         // Translucent filled cone wedge
-        int fillColor = this.fireworkPreview ? 0x33FFB703 : 0x304CC9F0;
-        int rayColor = this.fireworkPreview ? 0xEEFFB703 : 0xEE4CC9F0;
-        int centerColor = 0x77FFFFFF;
-
         if (halfAngle > 0.2f) {
-            drawFilledCone(gui, cx, originY, coneLen, halfRad, fillColor);
+            drawFilledCone(gui, cx, originY, coneLen, halfRad, CONE_FILL_COLOR);
         }
 
-        // Center dashed reference line
-        drawDashedRay(gui, cx, originY, 0.0f, coneLen, centerColor);
+        // Clean center dashed reference axis
+        drawDashedLine(gui, cx, originY - 2.0f, cx, originY - coneLen, 0x66FFFFFF);
 
-        // Left & right cone boundary rays + outer arc + inner angle arc
+        // Crisp 1px boundary rays + smooth outer cap arc + inner angle arc
+        float leftEndX = cx - (float) Math.sin(halfRad) * coneLen;
+        float leftEndY = originY - (float) Math.cos(halfRad) * coneLen;
+        float rightEndX = cx + (float) Math.sin(halfRad) * coneLen;
+        float rightEndY = originY - (float) Math.cos(halfRad) * coneLen;
+
         if (halfAngle > 0.2f) {
-            drawRay(gui, cx, originY, -halfRad, coneLen, 1.6f, rayColor);
-            drawRay(gui, cx, originY, halfRad, coneLen, 1.6f, rayColor);
-            drawArc(gui, cx, originY, coneLen, -halfAngle, halfAngle, rayColor, 1.6f);
+            drawLine(gui, cx, originY, leftEndX, leftEndY, CONE_LINE_COLOR);
+            drawLine(gui, cx, originY, rightEndX, rightEndY, CONE_LINE_COLOR);
+            drawSmoothArc(gui, cx, originY, coneLen, -halfAngle, halfAngle, CONE_LINE_COLOR);
 
             float angleArcR = Math.min(44.0f, coneLen * 0.26f);
-            drawArc(gui, cx, originY, angleArcR, -halfAngle, halfAngle, 0xEEFFFFFF, 1.2f);
+            drawSmoothArc(gui, cx, originY, angleArcR, -halfAngle, halfAngle, 0xCCFFFFFF);
         } else {
-            drawRay(gui, cx, originY, 0.0f, coneLen, 1.8f, rayColor);
+            drawLine(gui, cx, originY, cx, originY - coneLen, CONE_LINE_COLOR);
         }
 
-        // Live degree label inside the cone
+        // Live degree label centered cleanly in the cone
         String angleLabel = formatAngle(fullAngle) + "°";
         int labelY = Math.round(originY - Math.min(54.0f, coneLen * 0.34f));
         int labelW = this.font.width(angleLabel);
-        gui.fill(Math.round(cx - labelW * 0.5f - 4), labelY - 2, Math.round(cx + labelW * 0.5f + 4), labelY + 10, 0xBB0B0F14);
+        gui.fill(Math.round(cx - labelW * 0.5f - 4), labelY - 2, Math.round(cx + labelW * 0.5f + 4), labelY + 10, 0xCC0B0F14);
         gui.centeredText(this.font, angleLabel, Math.round(cx), labelY, 0xFFFFFFFF);
-
-        // Active shooting animation
-        renderShotAnimation(gui, cx, originY, coneLen, halfRad);
 
         // Original vanilla Minecraft crossbow texture pointing straight up
         drawVanillaCrossbow(gui, cx, crossbowY);
 
         gui.disableScissor();
 
-        // Top-left hint & bottom-left exact spread width readout in blocks
-        gui.text(this.font, Component.translatable("screen.forks_and_arrows.preview_hint"), left + 8, top + 6, 0x99CCCCCC, false);
-        gui.text(this.font, Component.translatable("screen.forks_and_arrows.hitbox_note"), left + 8, bottom - 22, 0xCC7EE081, false);
+        // Top-left scale label
+        gui.text(this.font, Component.translatable("screen.forks_and_arrows.scale_label"), left + 8, top + 6, 0x99CCCCCC, false);
 
+        // Bottom-left neat green ruler icon + "1 блок (1 м)" legend
+        int legendY = bottom - 22;
+        int iconX0 = left + 8;
+        int iconX1 = iconX0 + 10;
+        int iconMidY = legendY + 4;
+        gui.fill(iconX0, iconMidY, iconX1 + 1, iconMidY + 1, GREEN_RULER_COLOR);
+        gui.fill(iconX0, iconMidY - 2, iconX0 + 1, iconMidY + 3, GREEN_RULER_COLOR);
+        gui.fill(iconX1, iconMidY - 2, iconX1 + 1, iconMidY + 3, GREEN_RULER_COLOR);
+        gui.text(this.font, Component.translatable("screen.forks_and_arrows.block_legend"), iconX1 + 5, legendY, 0xCC7EE081, false);
+
+        // Bottom-left spread width readout at 5 / 10 / 15 blocks
         double sinHalf = Math.sin(halfRad);
         String w5 = formatBlocks(2.0 * 5.0 * sinHalf);
         String w10 = formatBlocks(2.0 * 10.0 * sinHalf);
@@ -401,132 +368,14 @@ public class ForksAndArrowsConfigScreen extends Screen {
     }
 
     private void drawVanillaCrossbow(GuiGraphicsExtractor gui, float cx, float cy) {
-        Identifier tex = this.fireworkPreview ? VANILLA_CROSSBOW_FIREWORK_TEX : VANILLA_CROSSBOW_ARROW_TEX;
         Matrix3x2fStack pose = gui.pose();
         pose.pushMatrix();
         pose.translate(cx, cy);
         // Vanilla item sprite aims top-left (-135 deg); rotate +45 deg CW so it aims straight UP.
         pose.rotate((float) Math.toRadians(45.0));
         pose.scale(2.0f, 2.0f);
-        gui.blit(RenderPipelines.GUI_TEXTURED, tex, -8, -8, 0.0f, 0.0f, 16, 16, 16, 16);
+        gui.blit(RenderPipelines.GUI_TEXTURED, VANILLA_CROSSBOW_ARROW_TEX, -8, -8, 0.0f, 0.0f, 16, 16, 16, 16);
         pose.popMatrix();
-    }
-
-    private void renderShotAnimation(GuiGraphicsExtractor gui, float cx, float originY, float coneLen, float halfRad) {
-        if (this.animStartNs < 0L) {
-            return;
-        }
-        double elapsed = (System.nanoTime() - this.animStartNs) / 1_000_000_000.0;
-        float[] angles = new float[]{-halfRad, 0.0f, halfRad};
-
-        if (!this.fireworkPreview) {
-            if (elapsed > ARROW_ANIM_DURATION_SEC) {
-                this.animStartNs = -1L;
-                return;
-            }
-            float t = (float) (elapsed / ARROW_ANIM_DURATION_SEC);
-            float eased = 1.0f - (float) Math.pow(1.0 - t, 2.2);
-            float dist = eased * (coneLen + 6.0f);
-            float fade = t > 0.75f ? (1.0f - (t - 0.75f) / 0.25f) : 1.0f;
-
-            for (float angle : angles) {
-                drawArrowProjectile(gui, cx, originY, angle, dist, fade);
-            }
-        } else {
-            double totalDur = FIREWORK_FLIGHT_SEC + FIREWORK_BURST_SEC;
-            if (elapsed > totalDur) {
-                this.animStartNs = -1L;
-                return;
-            }
-            if (elapsed < FIREWORK_FLIGHT_SEC) {
-                float t = (float) (elapsed / FIREWORK_FLIGHT_SEC);
-                float dist = t * coneLen;
-                for (int i = 0; i < angles.length; i++) {
-                    drawFireworkRocket(gui, cx, originY, angles[i], dist, FIREWORK_COLORS[i % FIREWORK_COLORS.length]);
-                }
-            } else {
-                float bt = (float) ((elapsed - FIREWORK_FLIGHT_SEC) / FIREWORK_BURST_SEC);
-                for (int i = 0; i < angles.length; i++) {
-                    float bx = cx + (float) Math.sin(angles[i]) * coneLen;
-                    float by = originY - (float) Math.cos(angles[i]) * coneLen;
-                    drawFireworkBurst(gui, bx, by, bt, i);
-                }
-            }
-        }
-    }
-
-    private void drawArrowProjectile(GuiGraphicsExtractor gui, float ox, float oy, float angleRad, float dist, float alphaFactor) {
-        float px = ox + (float) Math.sin(angleRad) * dist;
-        float py = oy - (float) Math.cos(angleRad) * dist;
-
-        float trailLen = Math.min(28.0f, dist);
-        int trailAlpha = Math.round(130 * alphaFactor);
-        int trailColor = (trailAlpha << 24) | 0x4CC9F0;
-        drawSegmentFrom(gui, ox, oy, angleRad, dist - trailLen, dist, 1.4f, trailColor);
-
-        Matrix3x2fStack pose = gui.pose();
-        pose.pushMatrix();
-        pose.translate(px, py);
-        pose.rotate(angleRad);
-
-        int a = Math.round(255 * alphaFactor);
-        int shaftColor = (a << 24) | 0x9E7342;
-        int tipColor = (a << 24) | 0xE6EEF5;
-        int fletchColor = (a << 24) | 0xF5F5F5;
-
-        gui.fill(-1, -4, 1, 10, shaftColor);
-        gui.fill(-2, -6, 2, -3, tipColor);
-        gui.fill(-1, -9, 1, -6, tipColor);
-        gui.fill(-3, 7, -1, 11, fletchColor);
-        gui.fill(1, 7, 3, 11, fletchColor);
-
-        pose.popMatrix();
-    }
-
-    private void drawFireworkRocket(GuiGraphicsExtractor gui, float ox, float oy, float angleRad, float dist, int colorRgb) {
-        float px = ox + (float) Math.sin(angleRad) * dist;
-        float py = oy - (float) Math.cos(angleRad) * dist;
-
-        float trailLen = Math.min(34.0f, dist);
-        drawSegmentFrom(gui, ox, oy, angleRad, dist - trailLen, dist, 1.8f, (colorRgb & 0x00FFFFFF) | 0x66000000);
-        for (int s = 0; s < 5; s++) {
-            float sd = dist - 6.0f - s * 6.0f;
-            if (sd < 0) continue;
-            float sx = ox + (float) Math.sin(angleRad) * sd;
-            float sy = oy - (float) Math.cos(angleRad) * sd;
-            gui.fill(Math.round(sx) - 1, Math.round(sy) - 1, Math.round(sx) + 1, Math.round(sy) + 1, 0xCCFFF3B0);
-        }
-
-        Matrix3x2fStack pose = gui.pose();
-        pose.pushMatrix();
-        pose.translate(px, py);
-        pose.rotate(angleRad);
-
-        gui.fill(-2, -4, 2, 6, 0xFFF2E9DC);
-        gui.fill(-2, -2, 2, 2, colorRgb | 0xFF000000);
-        gui.fill(-2, -6, 2, -4, 0xFFE63946);
-        gui.fill(-1, -8, 1, -6, 0xFFE63946);
-
-        pose.popMatrix();
-    }
-
-    private void drawFireworkBurst(GuiGraphicsExtractor gui, float bx, float by, float bt, int seed) {
-        float eased = 1.0f - (float) Math.pow(1.0 - bt, 2.4);
-        float maxRadius = 24.0f;
-        int sparks = 14;
-        int alpha = Math.max(0, Math.min(255, Math.round(255 * (1.0f - bt * bt))));
-        int primary = (FIREWORK_COLORS[seed % FIREWORK_COLORS.length] & 0x00FFFFFF) | (alpha << 24);
-        int secondary = (FIREWORK_COLORS[(seed + 2) % FIREWORK_COLORS.length] & 0x00FFFFFF) | (alpha << 24);
-
-        for (int i = 0; i < sparks; i++) {
-            double ang = (Math.PI * 2.0 * i) / sparks + seed * 0.4;
-            float r = maxRadius * eased * (i % 2 == 0 ? 1.0f : 0.62f);
-            float sx = bx + (float) Math.cos(ang) * r;
-            float sy = by + (float) Math.sin(ang) * r + bt * bt * 6.0f;
-            int size = i % 2 == 0 ? 2 : 1;
-            int col = i % 2 == 0 ? primary : secondary;
-            gui.fill(Math.round(sx) - size, Math.round(sy) - size, Math.round(sx) + size, Math.round(sy) + size, col);
-        }
     }
 
     private void drawFilledCone(GuiGraphicsExtractor gui, float ox, float oy, float radius, float halfRad, int color) {
@@ -535,62 +384,76 @@ public class ForksAndArrowsConfigScreen extends Screen {
         for (int dy = 1; dy <= maxDy; dy++) {
             float halfSpan = dy * tanHalf;
             int y = Math.round(oy) - dy;
-            gui.fill(Math.round(ox - halfSpan), y, Math.round(ox + halfSpan), y + 1, color);
+            gui.fill(Math.round(ox - halfSpan), y, Math.round(ox + halfSpan) + 1, y + 1, color);
         }
         int topEdge = Math.round(oy - radius);
         for (int y = topEdge; y < Math.round(oy) - maxDy; y++) {
             float dy = oy - y;
             if (dy <= radius && dy >= 0) {
                 float halfSpan = (float) Math.sqrt(Math.max(0.0f, radius * radius - dy * dy));
-                gui.fill(Math.round(ox - halfSpan), y, Math.round(ox + halfSpan), y + 1, color);
+                gui.fill(Math.round(ox - halfSpan), y, Math.round(ox + halfSpan) + 1, y + 1, color);
             }
         }
     }
 
-    private void drawRay(GuiGraphicsExtractor gui, float ox, float oy, float angleRad, float length, float thickness, int color) {
-        drawSegmentFrom(gui, ox, oy, angleRad, 0.0f, length, thickness, color);
-    }
-
-    private void drawSegmentFrom(GuiGraphicsExtractor gui, float ox, float oy, float angleRad, float startDist, float endDist, float thickness, int color) {
-        if (endDist <= startDist) {
-            return;
-        }
-        Matrix3x2fStack pose = gui.pose();
-        pose.pushMatrix();
-        pose.translate(ox, oy);
-        pose.rotate(angleRad);
-        float halfT = Math.max(0.5f, thickness * 0.5f);
-        gui.fill(
-                Math.round(-halfT),
-                Math.round(-endDist),
-                Math.round(Math.max(1.0f, halfT)),
-                Math.round(-startDist),
-                color
-        );
-        pose.popMatrix();
-    }
-
-    private void drawDashedRay(GuiGraphicsExtractor gui, float ox, float oy, float angleRad, float length, int color) {
-        float dash = 6.0f;
-        float gap = 5.0f;
-        for (float d = 4.0f; d < length; d += dash + gap) {
-            drawSegmentFrom(gui, ox, oy, angleRad, d, Math.min(length, d + dash), 1.0f, color);
-        }
-    }
-
-    private void drawArc(GuiGraphicsExtractor gui, float ox, float oy, float radius, float startDeg, float endDeg, int color, float thickness) {
-        int segs = Math.max(12, Math.round(Math.abs(endDeg - startDeg) * 1.1f));
+    private void drawSmoothArc(GuiGraphicsExtractor gui, float ox, float oy, float radius, float startDeg, float endDeg, int color) {
+        int segs = Math.max(16, Math.round(Math.abs(endDeg - startDeg) * Math.max(1.0f, radius / 45.0f)));
         float stepDeg = (endDeg - startDeg) / segs;
-        for (int i = 0; i <= segs; i++) {
+        float prevX = ox + (float) Math.sin(Math.toRadians(startDeg)) * radius;
+        float prevY = oy - (float) Math.cos(Math.toRadians(startDeg)) * radius;
+        for (int i = 1; i <= segs; i++) {
             float rad = (float) Math.toRadians(startDeg + stepDeg * i);
             float px = ox + (float) Math.sin(rad) * radius;
             float py = oy - (float) Math.cos(rad) * radius;
-            int r = Math.max(0, Math.round(thickness * 0.5f));
-            if (r == 0) {
-                gui.fill(Math.round(px), Math.round(py), Math.round(px) + 1, Math.round(py) + 1, color);
-            } else {
-                gui.fill(Math.round(px) - r, Math.round(py) - r, Math.round(px) + r, Math.round(py) + r, color);
+            drawLine(gui, prevX, prevY, px, py, color);
+            prevX = px;
+            prevY = py;
+        }
+    }
+
+    private void drawLine(GuiGraphicsExtractor gui, float x0f, float y0f, float x1f, float y1f, int color) {
+        int x0 = Math.round(x0f);
+        int y0 = Math.round(y0f);
+        int x1 = Math.round(x1f);
+        int y1 = Math.round(y1f);
+
+        int dx = Math.abs(x1 - x0);
+        int dy = Math.abs(y1 - y0);
+        int sx = x0 < x1 ? 1 : -1;
+        int sy = y0 < y1 ? 1 : -1;
+        int err = dx - dy;
+
+        while (true) {
+            gui.fill(x0, y0, x0 + 1, y0 + 1, color);
+            if (x0 == x1 && y0 == y1) {
+                break;
             }
+            int e2 = 2 * err;
+            if (e2 > -dy) {
+                err -= dy;
+                x0 += sx;
+            }
+            if (e2 < dx) {
+                err += dx;
+                y0 += sy;
+            }
+        }
+    }
+
+    private void drawDashedLine(GuiGraphicsExtractor gui, float x0, float y0, float x1, float y1, int color) {
+        float dx = x1 - x0;
+        float dy = y1 - y0;
+        float len = (float) Math.sqrt(dx * dx + dy * dy);
+        if (len < 1.0f) {
+            return;
+        }
+        float ux = dx / len;
+        float uy = dy / len;
+        float dash = 5.0f;
+        float gap = 5.0f;
+        for (float d = 0.0f; d < len; d += dash + gap) {
+            float dEnd = Math.min(len, d + dash);
+            drawLine(gui, x0 + ux * d, y0 + uy * d, x0 + ux * dEnd, y0 + uy * dEnd, color);
         }
     }
 

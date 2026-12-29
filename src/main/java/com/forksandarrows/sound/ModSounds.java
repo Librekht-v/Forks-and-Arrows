@@ -8,6 +8,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 
 public final class ModSounds {
+    // Raw tier sounds used by the config screen "Apply" button
     public static final Holder.Reference<SoundEvent> CROSSBOW_TIGHTEN_20_15 =
             register("crossbow_tighten_20_15");
     public static final Holder.Reference<SoundEvent> CROSSBOW_TIGHTEN_14_10 =

@@ -80,9 +80,9 @@ public final class ForksAndArrowsConfig {
 
     /**
      * Additive reload time penalty (in seconds) for tightening Multishot spread below 20 deg:
-     * - 19..10 deg: +0.02s per degree (0.20s total at 10 deg)
-     * - 9..5 deg:   +0.025s per degree (0.325s total at 5 deg)
-     * - 4..3 deg:   +0.10s per degree (0.425s at 4 deg, 0.525s at 3 deg)
+     * - 19..10 deg: +0.025s per degree (0.250s total at 10 deg)
+     * - 9..6 deg:   +0.030s per degree (0.370s total at 6 deg)
+     * - 5..3 deg:   +0.100s per degree (0.470s at 5 deg, 0.570s at 4 deg, 0.670s at 3 deg)
      */
     public static float computeReloadPenaltySeconds(float angle) {
         int a = Math.round(clamp(angle));
@@ -92,11 +92,11 @@ public final class ForksAndArrowsConfig {
         double penalty = 0.0;
         for (int deg = 19; deg >= a; deg--) {
             if (deg >= 10) {
-                penalty += 0.02;
-            } else if (deg >= 5) {
                 penalty += 0.025;
+            } else if (deg >= 6) {
+                penalty += 0.030;
             } else {
-                penalty += 0.10;
+                penalty += 0.100;
             }
         }
         return (float) penalty;
