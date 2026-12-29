@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "package": "com.forksandarrows.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "HolderReferenceMixin",
+    "EnchantmentHelperMixin",
+    "ProjectileWeaponItemMixin",
+    "CrossbowItemMixin",
+    "AbstractArrowMixin",
+    "FireworkRocketEntityMixin",
+    "LivingEntityVolleyMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

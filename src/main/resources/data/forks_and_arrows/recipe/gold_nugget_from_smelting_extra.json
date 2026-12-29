@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "cookingtime": 200,
+  "experience": 0.1,
+  "ingredient": [
+    "minecraft:light_weighted_pressure_plate"
+  ],
+  "result": {
+    "id": "minecraft:gold_nugget"
+  }
+}
