@@ -1,0 +1,22 @@
+{
+  "screen.multishot_plus.title": "Multishot Plus — Crossbow Settings",
+  "screen.multishot_plus.subtitle": "Multishot grouping levels (5° / 10° / 20°)",
+  "screen.multishot_plus.reload_base": "Reload: %s s",
+  "screen.multishot_plus.reload_selected": "Selected: %s s • Quick Charge III: %s s",
+  "screen.multishot_plus.reload_vanilla": "Grouping I (vanilla) • Quick Charge III: 0.50 s",
+  "screen.multishot_plus.reload_applied_qc3": "Grouping %s • With Quick Charge III: %s s",
+  "screen.multishot_plus.slider_label": "Grouping %s (%s°)",
+  "screen.multishot_plus.angles_readout": "Projectile offsets: %s / 0° / %s",
+  "screen.multishot_plus.status_dirty": "Unapplied changes",
+  "screen.multishot_plus.status_applied": "Applied!",
+  "screen.multishot_plus.status_saved": "Saved (Grouping %s, %s°)",
+  "screen.multishot_plus.apply": "Apply",
+  "screen.multishot_plus.reset_vanilla": "Reset (Grouping I — 20°)",
+  "screen.multishot_plus.close": "Close",
+  "screen.multishot_plus.scale_label": "Scale: 0–15 blocks",
+  "screen.multishot_plus.distance_unit": "%s b",
+  "screen.multishot_plus.block_legend": "— 1 block",
+  "screen.multishot_plus.spread_widths": "Spread width (5/10/15 b): %s / %s / %s b",
+  "tooltip.multishot_plus.grouping": "Grouping %s",
+  "tooltip.multishot_plus.reload": "Reload: %s s"
+}

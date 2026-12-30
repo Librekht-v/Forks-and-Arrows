@@ -1,0 +1,22 @@
+{
+  "screen.multishot_plus.title": "Multishot Plus — Настройки арбалета",
+  "screen.multishot_plus.subtitle": "Уровни кучности тройного выстрела (5° / 10° / 20°)",
+  "screen.multishot_plus.reload_base": "Перезарядка: %s с",
+  "screen.multishot_plus.reload_selected": "Выбрано: %s с • Быстр. пер. III: %s с",
+  "screen.multishot_plus.reload_vanilla": "Кучность I (ванилла) • Быстр. пер. III: 0.50 с",
+  "screen.multishot_plus.reload_applied_qc3": "Кучность %s • С Быстр. пер. III: %s с",
+  "screen.multishot_plus.slider_label": "Кучность %s (%s°)",
+  "screen.multishot_plus.angles_readout": "Смещение снарядов: %s / 0° / %s",
+  "screen.multishot_plus.status_dirty": "Есть неприменённые изменения",
+  "screen.multishot_plus.status_applied": "Применено!",
+  "screen.multishot_plus.status_saved": "Сохранено (Кучность %s, %s°)",
+  "screen.multishot_plus.apply": "Применить",
+  "screen.multishot_plus.reset_vanilla": "Сбросить (Кучность I — 20°)",
+  "screen.multishot_plus.close": "Закрыть",
+  "screen.multishot_plus.scale_label": "Масштаб: 0–15 бл.",
+  "screen.multishot_plus.distance_unit": "%s бл.",
+  "screen.multishot_plus.block_legend": "— 1 блок",
+  "screen.multishot_plus.spread_widths": "Ширина залпа (5/10/15 бл.): %s / %s / %s бл.",
+  "tooltip.multishot_plus.grouping": "Кучность %s",
+  "tooltip.multishot_plus.reload": "Перезарядка: %s с"
+}

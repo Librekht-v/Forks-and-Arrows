@@ -1,0 +1,21 @@
+{
+  "crossbow_tension_1": {
+    "sounds": [
+      "multishot_plus:crossbow_level_1_1",
+      "multishot_plus:crossbow_level_1_2"
+    ]
+  },
+  "crossbow_tension_2": {
+    "sounds": [
+      "multishot_plus:crossbow_level_2_1",
+      "multishot_plus:crossbow_level_2_2"
+    ]
+  },
+  "crossbow_tension_3": {
+    "sounds": [
+      "multishot_plus:crossbow_level_3_1",
+      "multishot_plus:crossbow_level_3_2",
+      "multishot_plus:crossbow_level_3_3"
+    ]
+  }
+}

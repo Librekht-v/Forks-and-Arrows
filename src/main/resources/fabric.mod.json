@@ -1,25 +1,25 @@
 {
   "schemaVersion": 1,
-  "id": "forks_and_arrows",
+  "id": "multishot_plus",
   "version": "${version}",
-  "name": "Forks&Arrows",
-  "description": "QoL improvements for tridents, crossbows, smelting, and furnace fuels.",
-  "authors": ["Forks&Arrows"],
-  "icon": "assets/forks_and_arrows/icon.png",
+  "name": "Multishot Plus",
+  "description": "Multishot crossbow tension levels, point-blank shotgun fix, bonus damage, and trident reach 3.45.",
+  "authors": ["Multishot Plus"],
+  "icon": "assets/multishot_plus/icon.png",
   "environment": "*",
   "entrypoints": {
     "main": [
-      "com.forksandarrows.ForksAndArrowsMod"
+      "com.multishotplus.MultishotPlusMod"
     ],
     "client": [
-      "com.forksandarrows.client.ForksAndArrowsClient"
+      "com.multishotplus.client.MultishotPlusClient"
     ],
     "modmenu": [
-      "com.forksandarrows.client.ModMenuIntegration"
+      "com.multishotplus.client.ModMenuIntegration"
     ]
   },
   "mixins": [
-    "forks_and_arrows.mixins.json"
+    "multishot_plus.mixins.json"
   ],
   "depends": {
     "fabricloader": ">=0.19.0",

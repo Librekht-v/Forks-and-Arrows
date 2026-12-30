@@ -1,0 +1,21 @@
+{
+  "required": true,
+  "package": "com.multishotplus.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "HolderReferenceMixin",
+    "EnchantmentHelperMixin",
+    "ProjectileWeaponItemMixin",
+    "CrossbowItemMixin",
+    "AbstractArrowMixin",
+    "ArrowMixin",
+    "FireworkRocketEntityMixin",
+    "LivingEntityVolleyMixin"
+  ],
+  "client": [
+    "client.ItemInHandRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
